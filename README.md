@@ -15,7 +15,7 @@ The model implements the ideas in a research paper, *Attention Is All You Need*,
 
 ## Dataset
 
-Following are the details of the data we are working with. We use the sentiment part of [TweetEval](https://huggingface.co/datasets/cardiffnlp/tweet_eval). The dataset is available on Huggingface.
+Following are the details of the data we are working with. We use the sentiment part of [TweetEval](https://huggingface.co/datasets/cardiffnlp/tweet_eval/viewer/sentiment). The dataset is available on Huggingface.
 
 | Split | Tweets |
 |---|---|
@@ -23,13 +23,26 @@ Following are the details of the data we are working with. We use the sentiment 
 | Validation | 2,000 |
 | Test | 12,284 |
 
+Following Labels are classified in the dataset.
+
 Labels: 0 = negative, 1 = neutral, 2 = positive.
 
-Two things we noticed during EDA: the classes are imbalanced (only about 15% of training tweets are negative), and the test split has a different class mix from the training split. Because of this, we report macro-F1 and macro-recall instead of relying on accuracy alone.
+While performing EDA, we Noticed two things.
+1. **The classes imbalance:** Only about 15% of the training tweets belong to the negative class. 
+2. The test split has a different class mix (Proportion of the number of rows) from the training split. 
+
+Because of the mentioned reasons, we report macro-F1 and macro-recall. The reason is, accuracy alone cannot prove as accuracy is not robust to class imbalance issue.
 
 ## How we measure results
 
-Accuracy, macro-F1, macro-recall, per-class precision and recall, and a confusion matrix, all computed on the test split. Macro-recall is included because it is the metric the TweetEval paper uses for sentiment.
+We compute the following classification metrics on the test set.
+1. accuracy
+2. macro-F1 
+3. macro-recall
+4. per-class precision and recall
+5. A confusion matrix.
+
+Macro-recall is included because it is the metric the TweetEval paper uses for sentiment and we won't be able to compare our scores against the available results.
 
 ## Project status
 
