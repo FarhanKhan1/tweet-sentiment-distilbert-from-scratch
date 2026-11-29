@@ -33,6 +33,16 @@ While performing EDA, we Noticed two things.
 
 Because of the mentioned reasons, we report macro-F1 and macro-recall. The reason is, accuracy alone cannot prove as accuracy is not robust to class imbalance issue.
 
+Other EDA findings: there are no missing values, 29 duplicate tweets in the training split (kept), and no tweet appears in more than one split, so there is no train/test leakage. Tweets are short (95% have 27 words or fewer).
+
+![EDA plots](results/eda_class_and_length.png)
+
+## Preprocessing
+
+- Escaped unicode characters (like `\u2019`) are decoded and the quotes wrapping some tweets are removed.
+- `@user` and hashtags are kept as they are.
+- Tweets are tokenized with the pretrained `distilbert-base-uncased` tokenizer and padded or truncated to 64 tokens (only 2 training tweets are longer than 64 tokens).
+
 ## How we measure results
 
 We compute the following classification metrics on the test set.
@@ -44,22 +54,74 @@ We compute the following classification metrics on the test set.
 
 Macro-recall is included because it is the metric the TweetEval paper uses for sentiment and we won't be able to compare our scores against the available results.
 
+## Model and training setup
+
+The same architecture is trained three times, changing only the number of layers.
+
+| Variant | Parameters | Time per epoch (Colab T4) |
+|---|---|---|
+| 2 layers | 38,260,227 | ~102 s |
+| 4 layers | 52,435,971 | ~196 s |
+| 6 layers | 66,611,715 | ~288 s |
+
+- Hidden size 768, 12 attention heads, feed-forward size 3072, dropout 0.1, classification from the first (`[CLS]`) token.
+- Loss: cross-entropy with class weights (the rarer the class in training, the higher its weight).
+- Optimizer: AdamW, learning rate 1e-4, weight decay 0.01, with 10% warmup and then linear decay.
+- Batch size 32, 8 epochs, gradient clipping at 1.0, random seed 42.
+- After every epoch the model is scored on the validation split, and the checkpoint with the best validation macro-F1 is kept. The test split is used only once, at the end.
+
+## Results
+
+Scores on the test split (12,284 tweets), using the best checkpoint of each variant:
+
+| Variant | Accuracy | Macro-F1 | Macro-recall |
+|---|---|---|---|
+| 2 layers | 0.5750 | 0.5566 | 0.5565 |
+| 4 layers | 0.5742 | 0.5534 | 0.5523 |
+| 6 layers | 0.5707 | 0.5481 | 0.5479 |
+
+Best validation macro-F1: 0.608 (2 layers), 0.605 (4 layers), 0.611 (6 layers).
+
+Recall per class on the test split:
+
+| Variant | Negative | Neutral | Positive |
+|---|---|---|---|
+| 2 layers | 44.3% | 67.1% | 55.5% |
+| 4 layers | 43.2% | 68.2% | 54.3% |
+| 6 layers | 41.5% | 68.6% | 54.3% |
+
+![Confusion matrices](results/confusion_matrices.png)
+
+![Training curves](results/training_curves.png)
+
+What we observed:
+- Depth made no clear difference. The three variants are within 0.01 macro-F1 of each other, while the deeper ones take about three times longer to train.
+- All variants overfit: training loss keeps falling, while validation loss starts rising after the first few epochs.
+- Negative is the weakest class. Nearly half of the negative test tweets are predicted as neutral. Most mistakes involve the neutral class, and negative-versus-positive mistakes are rare.
+- Test scores are lower than validation scores. Likely reasons are the different class mix in the test split and overfitting.
+
+The comparison with the TweetEval paper results is still to be added.
+
 ## Project status
 
 - [x] EDA
 - [x] Preprocessing and tokenization
-- [ ] Model code
-- [ ] Training the 2-, 4-, and 6-layer versions
-- [ ] Test evaluation
+- [x] Model code
+- [x] Training the 2-, 4-, and 6-layer versions
+- [x] Test evaluation
 - [ ] Comparison with the TweetEval paper
 - [ ] Final report and slides
 
 ## Repository contents
 
 ```
-01_eda.ipynb             Looking at the data: class balance, tweet length, duplicates
+1_eda.ipynb              Looking at the data: class balance, tweet length, duplicates
 02_preprocessing.ipynb   Cleaning the tweets and turning them into tokens
+03_model.ipynb           The Transformer encoder (embeddings, attention, blocks, classifier)
+04_training.ipynb        Training the 2-, 4-, and 6-layer versions and testing them
 results/                 Plots, tables, and confusion matrices
+requirements.txt         Library versions we used
+Proposal.docx            Project proposal
 ```
 
 More notebooks will be added as we go.
@@ -73,9 +135,13 @@ We work in Google Colab.
    ```
    pip install torch transformers datasets pandas scikit-learn matplotlib
    ```
+   Or install the exact versions we used:
+   ```
+   pip install -r requirements.txt
+   ```
 3. Run the notebooks in order (01, 02, and so on).
 
-Note: the preprocessing notebook saves the tokenized data to Google Drive, and the training notebook loads it from there.
+Note: the preprocessing notebook saves the tokenized data to Google Drive, and the training notebook loads it from there. The trained model checkpoints are also saved to Google Drive and are not stored in this repo.
 
 One thing to be upfront about: we use the pretrained `distilbert-base-uncased` **tokenizer** to split text into tokens. The model itself starts from random weights.
 
