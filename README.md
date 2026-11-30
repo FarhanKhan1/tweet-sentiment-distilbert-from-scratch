@@ -100,7 +100,45 @@ What we observed:
 - Negative is the weakest class. Nearly half of the negative test tweets are predicted as neutral. Most mistakes involve the neutral class, and negative-versus-positive mistakes are rare.
 - Test scores are lower than validation scores. Likely reasons are the different class mix in the test split and overfitting.
 
-The comparison with the TweetEval paper results is still to be added.
+
+## Comparison with the TweetEval paper
+
+The scores reported in the paper and the scores we obtained are kept in separate tables. Both use macro-recall on the test split of the sentiment task.
+
+Results reported in the paper (Barbieri et al., 2020):
+
+| Model | Macro-recall |
+|---|---|
+| BLSTM | 58.3 |
+| FastText | 62.9 |
+| SVM | 62.9 |
+| RoBERTa-base | 71.3 |
+| RoBERTa + extra Twitter training | 72.6 |
+| RoBERTa from scratch on Twitter | 69.1 |
+
+Results obtained by our group:
+
+| Model | Macro-recall |
+|---|---|
+| Ours: 2 layers, from scratch | 55.7 |
+| Ours: 4 layers, from scratch | 55.2 |
+| Ours: 6 layers, from scratch | 54.8 |
+
+![Paper vs. our models](results/paper_comparison.png)
+
+Gray bars are the results reported in the paper and blue bars are our models.
+
+What we observed:
+- Our best model (2 layers, 55.7) is 2.6 points below the paper's BLSTM, 7.2 points below FastText and SVM, and about 16 points below the RoBERTa models.
+
+Possible reasons for the differences:
+- **No pretraining:** the RoBERTa models learned from very large amounts of text before seeing any tweets, while our models start from random weights and learn only from about 45k tweets.
+- **Small training data:** this is likely why more layers did not help and why our models overfit.
+- **Dataset version and splits:** the paper lists 45,389 train and 11,906 test tweets for sentiment, while the Hugging Face version we used has 45,615 and 12,284.
+- **Implementation details:** preprocessing, tokenizer, hyperparameters (we did little tuning), and hardware are different.
+- **Evaluation protocol:** we chose the best checkpoint using a validation set of only 2,000 tweets.
+
+We did not reproduce the paper. We only compare our results with the numbers it publishes, and our setup is not the same as the authors' setup.
 
 ## Project status
 
@@ -109,7 +147,7 @@ The comparison with the TweetEval paper results is still to be added.
 - [x] Model code
 - [x] Training the 2-, 4-, and 6-layer versions
 - [x] Test evaluation
-- [ ] Comparison with the TweetEval paper
+- [x] Comparison with the TweetEval paper
 - [ ] Final report and slides
 
 ## Repository contents
@@ -119,6 +157,7 @@ The comparison with the TweetEval paper results is still to be added.
 02_preprocessing.ipynb   Cleaning the tweets and turning them into tokens
 03_model.ipynb           The Transformer encoder (embeddings, attention, blocks, classifier)
 04_training.ipynb        Training the 2-, 4-, and 6-layer versions and testing them
+05_paper_comparison.ipynb  Comparing our test results with the TweetEval paper
 results/                 Plots, tables, and confusion matrices
 requirements.txt         Library versions we used
 Proposal.docx            Project proposal
